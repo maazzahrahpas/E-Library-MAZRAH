@@ -179,14 +179,14 @@ function AppContent() {
       )}
 
       {/* Main Container with Sidebar */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
-        {/* Desktop Sidebar (hidden on public landing view) */}
+      <div className="flex-1 flex max-w-7xl w-full mx-auto min-w-0">
+        {/* Desktop & Tablet Sidebar (hidden on mobile and public landing view) */}
         {currentView !== 'landing' && (
           <Sidebar currentView={currentView} onNavigate={setCurrentView} />
         )}
 
         {/* Content Area */}
-        <main className={`flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto ${currentView === 'landing' ? 'max-w-7xl mx-auto' : ''}`}>
+        <main className={`flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 overflow-y-auto ${currentView === 'landing' ? 'max-w-7xl mx-auto' : ''}`}>
           {renderView()}
         </main>
       </div>

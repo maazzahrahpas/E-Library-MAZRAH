@@ -345,17 +345,17 @@ export const BookManagement: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={exportCSV}
-            className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors min-h-[42px]"
           >
             <Download className="w-4 h-4" />
             <span>Ekspor CSV</span>
           </button>
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2 bg-[#6546C7] hover:bg-purple-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md transition-colors"
+            className="px-4 py-2.5 bg-[#6546C7] hover:bg-purple-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md transition-colors min-h-[42px]"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Buku Baru</span>
@@ -364,7 +364,7 @@ export const BookManagement: React.FC = () => {
       </div>
 
       {/* Search Input */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-200/80 shadow-xs">
         <div className="relative max-w-md">
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -372,13 +372,78 @@ export const BookManagement: React.FC = () => {
             placeholder="Cari berdasarkan judul, penulis, kategori..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-gray-50 text-xs sm:text-sm rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-purple-400"
+            className="w-full pl-9 pr-4 py-2.5 bg-gray-50 text-xs sm:text-sm rounded-xl border border-gray-200 focus:outline-hidden focus:ring-2 focus:ring-purple-400"
           />
         </div>
       </div>
 
-      {/* Books Table */}
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden">
+      {/* Mobile Book Cards (Phones < 640px) */}
+      <div className="sm:hidden space-y-3">
+        {filteredBooks.map((book) => {
+          const isDriveSource = isGoogleDriveUrl(book.fileUrl);
+          return (
+            <div
+              key={book.id}
+              className="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs space-y-3 text-xs"
+            >
+              <div className="flex items-start gap-3">
+                <img
+                  src={book.coverUrl}
+                  alt={book.title}
+                  className="w-14 h-20 object-cover rounded-xl shadow-xs shrink-0 bg-gray-100"
+                />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="font-bold text-sm text-gray-900 line-clamp-2 leading-snug">
+                    {book.title}
+                  </p>
+                  <p className="text-[11px] text-gray-500 truncate">{book.author}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px]">
+                      {book.category}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        book.format === 'pdf' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {book.format === 'pdf'
+                        ? isDriveSource
+                          ? 'E-Book Drive'
+                          : 'E-Book PDF'
+                        : 'Buku Fisik'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-[11px] text-gray-600">
+                <span>
+                  Stok: <strong className="text-gray-900">{book.availableCopies}/{book.totalCopies}</strong> &bull; Kelas {book.classLevel}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleOpenEdit(book)}
+                    className="px-3 py-2 bg-purple-50 hover:bg-purple-100 text-[#6546C7] font-bold rounded-xl flex items-center gap-1 min-h-[38px]"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(book.id)}
+                    className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl flex items-center gap-1 min-h-[38px]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tablet & Desktop Books Table */}
+      <div className="hidden sm:block bg-white rounded-3xl border border-gray-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -490,15 +555,15 @@ export const BookManagement: React.FC = () => {
 
       {/* Add / Edit Book Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h3 className="font-bold text-base text-gray-900">
                 {editingBook ? 'Sunting Data Buku' : 'Tambah Buku Baru'}
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="text-gray-400 hover:text-gray-700"
+                className="p-2 text-gray-400 hover:text-gray-700 rounded-xl min-w-[38px] min-h-[38px] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -524,7 +589,7 @@ export const BookManagement: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 mb-1">Penulis:</label>
                   <input
@@ -547,7 +612,7 @@ export const BookManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 mb-1">Kategori:</label>
                   <select
@@ -588,7 +653,7 @@ export const BookManagement: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-bold text-gray-700 mb-1">Tahun Terbit:</label>
                   <input

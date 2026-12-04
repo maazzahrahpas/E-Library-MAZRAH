@@ -15,7 +15,7 @@ interface MobileNavProps {
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({ currentView, onNavigate }) => {
-  const { userProfile, isAdmin, isSuperAdmin } = useAuth();
+  const { isAdmin, isSuperAdmin } = useAuth();
 
   const studentTabs = [
     { id: 'student-dashboard', label: 'Beranda', icon: LayoutDashboard },
@@ -34,10 +34,11 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentView, onNavigate })
   ];
 
   const superAdminTabs = [
-    { id: 'superadmin', label: 'Super Admin', icon: ShieldAlert },
+    { id: 'superadmin', label: 'Sistem', icon: ShieldAlert },
     { id: 'admin', label: 'Sirkulasi', icon: BookmarkCheck },
     { id: 'book-mgmt', label: 'Koleksi', icon: BookOpen },
-    { id: 'reports', label: 'Laporan', icon: BarChart3 }
+    { id: 'reports', label: 'Laporan', icon: BarChart3 },
+    { id: 'catalog', label: 'Katalog', icon: LayoutDashboard }
   ];
 
   let tabs = studentTabs;
@@ -45,7 +46,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentView, onNavigate })
   else if (isAdmin) tabs = adminTabs;
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 px-2 py-1 flex items-center justify-around shadow-lg">
+    <nav
+      aria-label="Navigasi Bawah"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg"
+    >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = currentView === tab.id;
@@ -53,17 +57,17 @@ export const MobileNav: React.FC<MobileNavProps> = ({ currentView, onNavigate })
           <button
             key={tab.id}
             onClick={() => onNavigate(tab.id)}
-            className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-[10px] font-medium transition-all ${
+            className={`flex-1 min-h-[46px] flex flex-col items-center justify-center py-1 px-1 rounded-xl text-[10px] font-medium transition-all whitespace-nowrap ${
               isActive
-                ? 'text-[#6546C7] font-bold scale-105'
+                ? 'text-[#6546C7] font-bold'
                 : 'text-gray-500 hover:text-purple-600'
             }`}
           >
             <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
-            <span>{tab.label}</span>
+            <span className="truncate max-w-full">{tab.label}</span>
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 };

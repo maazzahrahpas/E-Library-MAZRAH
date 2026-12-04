@@ -205,7 +205,6 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
     }
   };
 
-  // Ambient reading studio palettes across Light, Paper/Sepia, and Night modes
   const stageBackdrop = {
     light: 'bg-[#F3F4F8]',
     sepia: 'bg-[#EFE5D1]',
@@ -225,9 +224,9 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
   };
 
   const fontSizes = {
-    normal: 'text-base sm:text-[17px] leading-[1.8]',
-    large: 'text-lg sm:text-[19px] leading-[1.85]',
-    xlarge: 'text-xl sm:text-[22px] leading-[1.9]'
+    normal: 'text-[15px] sm:text-[17px] leading-[1.78]',
+    large: 'text-[17px] sm:text-[19px] leading-[1.85]',
+    xlarge: 'text-[19px] sm:text-[22px] leading-[1.9]'
   };
 
   const contentChapters = [
@@ -275,7 +274,9 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
   const isViewingPdf = hasUploadedPdf && viewMode === 'pdf' && Boolean(pdfRenderUrl);
 
   return (
-    <div className={`fixed inset-0 z-50 flex flex-col justify-between transition-colors duration-200 ${stageBackdrop[theme]}`}>
+    <div
+      className={`fixed inset-0 h-dvh z-50 flex flex-col justify-between overflow-hidden transition-colors duration-200 ${stageBackdrop[theme]}`}
+    >
       {/* Thin Top Reading Progress Bar (Text Mode) */}
       {!isViewingPdf && !isFocusMode && (
         <div className="h-1 w-full bg-black/5 overflow-hidden shrink-0">
@@ -289,14 +290,15 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
       {/* Top Reader Control Bar (Hidden in Focus Mode) */}
       {!isFocusMode && (
         <header
-          className={`backdrop-blur-md border-b px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 transition-colors ${headerSurface[theme]}`}
+          className={`backdrop-blur-md border-b px-2 sm:px-5 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 transition-colors ${headerSurface[theme]}`}
         >
           {/* Left: Close + Title */}
-          <div className="flex items-center gap-2.5 overflow-hidden min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-hidden min-w-0">
             <button
               onClick={handleCloseReader}
-              className="p-2 rounded-xl hover:bg-black/5 transition-colors shrink-0"
+              className="p-2 rounded-xl hover:bg-black/5 transition-colors shrink-0 min-w-[40px] min-h-[40px] flex items-center justify-center"
               title="Tutup E-Reader"
+              aria-label="Tutup E-Reader"
             >
               <X className="w-5 h-5" />
             </button>
@@ -304,8 +306,8 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               <h2 className="text-xs sm:text-sm font-extrabold truncate">
                 {book.title}
               </h2>
-              <p className="text-[11px] opacity-70 truncate">
-                {book.author} &bull; {isViewingPdf ? (isDriveDocument ? 'Baca Langsung Google Drive' : 'Dokumen E-Book') : currentChapter.title}
+              <p className="text-[10px] sm:text-[11px] opacity-70 truncate">
+                {book.author} &bull; {isViewingPdf ? (isDriveDocument ? 'Google Drive' : 'Dokumen PDF') : currentChapter.title}
               </p>
             </div>
           </div>
@@ -333,10 +335,10 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
 
             {/* Switch between Embedded PDF & Text Summary Mode */}
             {hasUploadedPdf && pdfRenderUrl && (
-              <div className="flex items-center bg-black/5 rounded-xl p-0.5 text-xs font-semibold">
+              <div className="flex items-center bg-black/5 rounded-xl p-0.5 text-[11px] sm:text-xs font-semibold">
                 <button
                   onClick={() => setViewMode('pdf')}
-                  className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all ${
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all min-h-[36px] ${
                     viewMode === 'pdf'
                       ? 'bg-white text-purple-700 shadow-xs'
                       : 'opacity-70 hover:opacity-100'
@@ -344,11 +346,11 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
                   title="Tampilkan Dokumen Asli"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Dokumen</span>
+                  <span>PDF</span>
                 </button>
                 <button
                   onClick={() => setViewMode('text')}
-                  className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all ${
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all min-h-[36px] ${
                     viewMode === 'text'
                       ? 'bg-white text-purple-700 shadow-xs'
                       : 'opacity-70 hover:opacity-100'
@@ -356,16 +358,16 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
                   title="Mode Ringkasan Teks"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Teks</span>
+                  <span>Teks</span>
                 </button>
               </div>
             )}
 
-            {/* PDF Width Toggle (Standard vs Full Width) */}
+            {/* PDF Width Toggle (Tablet & Desktop) */}
             {isViewingPdf && (
               <button
                 onClick={() => setIsWidePdf(!isWidePdf)}
-                className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-black/5 hover:bg-black/10 transition-colors"
+                className="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-black/5 hover:bg-black/10 transition-colors min-h-[36px]"
                 title={isWidePdf ? 'Lebar Standar (Nyaman Dibaca)' : 'Lebar Penuh'}
               >
                 {isWidePdf ? <Square className="w-3.5 h-3.5" /> : <Columns2 className="w-3.5 h-3.5" />}
@@ -378,21 +380,21 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               <div className="flex items-center bg-black/5 rounded-xl p-0.5 text-xs font-semibold">
                 <button
                   onClick={() => setFontSize('normal')}
-                  className={`px-2 py-1 rounded-lg ${fontSize === 'normal' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
+                  className={`px-2 py-1 rounded-lg min-h-[34px] ${fontSize === 'normal' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
                   title="Huruf Standar"
                 >
                   A
                 </button>
                 <button
                   onClick={() => setFontSize('large')}
-                  className={`px-2 py-1 rounded-lg font-bold ${fontSize === 'large' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
+                  className={`px-2 py-1 rounded-lg font-bold min-h-[34px] ${fontSize === 'large' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
                   title="Huruf Besar"
                 >
                   A+
                 </button>
                 <button
                   onClick={() => setFontSize('xlarge')}
-                  className={`px-2 py-1 rounded-lg font-extrabold ${fontSize === 'xlarge' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
+                  className={`hidden sm:inline-block px-2 py-1 rounded-lg font-extrabold min-h-[34px] ${fontSize === 'xlarge' ? 'bg-white shadow-xs text-purple-700' : 'opacity-70'}`}
                   title="Huruf Ekstra Besar"
                 >
                   A++
@@ -404,32 +406,32 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
             <div className="flex items-center bg-black/5 rounded-xl p-0.5">
               <button
                 onClick={() => setTheme('light')}
-                className={`p-1.5 rounded-lg transition-colors ${theme === 'light' ? 'bg-white text-amber-600 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
+                className={`p-1.5 rounded-lg transition-colors min-w-[32px] min-h-[34px] flex items-center justify-center ${theme === 'light' ? 'bg-white text-amber-600 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
                 title="Tema Terang"
               >
                 <Sun className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setTheme('sepia')}
-                className={`p-1.5 rounded-lg transition-colors ${theme === 'sepia' ? 'bg-[#F5E6C8] text-amber-900 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
-                title="Tema Kertas Lembut (Nyaman di Mata)"
+                className={`p-1.5 rounded-lg transition-colors min-w-[32px] min-h-[34px] flex items-center justify-center ${theme === 'sepia' ? 'bg-[#F5E6C8] text-amber-900 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
+                title="Tema Kertas Lembut"
               >
                 <Coffee className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setTheme('dark')}
-                className={`p-1.5 rounded-lg transition-colors ${theme === 'dark' ? 'bg-gray-800 text-amber-300 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
+                className={`p-1.5 rounded-lg transition-colors min-w-[32px] min-h-[34px] flex items-center justify-center ${theme === 'dark' ? 'bg-gray-800 text-amber-300 shadow-xs' : 'opacity-65 hover:opacity-100'}`}
                 title="Tema Malam"
               >
                 <Moon className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Bookmark (Text Mode) */}
+            {/* Bookmark (Text Mode, Tablet & Desktop) */}
             {!isViewingPdf && (
               <button
                 onClick={toggleBookmark}
-                className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all ${
+                className={`hidden sm:flex p-2 rounded-xl text-xs font-semibold items-center gap-1 transition-all min-w-[38px] min-h-[38px] justify-center ${
                   isBookmarked ? 'bg-amber-500/20 text-amber-700' : 'hover:bg-black/5 opacity-80'
                 }`}
                 title="Tandai Halaman (Bookmark)"
@@ -442,7 +444,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
             {book.synopsis && (
               <button
                 onClick={() => setShowSynopsis(!showSynopsis)}
-                className={`p-2 rounded-xl transition-colors ${
+                className={`hidden sm:flex p-2 rounded-xl transition-colors min-w-[38px] min-h-[38px] items-center justify-center ${
                   showSynopsis ? 'bg-purple-600 text-white' : 'hover:bg-black/5 opacity-80'
                 }`}
                 title="Lihat Ringkasan Buku"
@@ -454,23 +456,41 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
             {/* Distraction-Free Focus Mode */}
             <button
               onClick={() => setIsFocusMode(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-purple-700 text-xs font-bold flex items-center gap-1 transition-colors"
-              title="Mode Fokus (Sembunyikan menu atas agar halaman buku lebih luas)"
+              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-purple-700 text-xs font-bold flex items-center gap-1 transition-colors min-h-[36px]"
+              title="Mode Fokus (Area baca lebih luas)"
             >
               <Eye className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Fokus</span>
             </button>
 
-            {/* Fullscreen Button */}
+            {/* Fullscreen Button (Tablet & Desktop) */}
             <button
               onClick={toggleFullscreen}
-              className="p-2 rounded-xl hover:bg-black/5 opacity-80 hidden sm:block"
+              className="p-2 rounded-xl hover:bg-black/5 opacity-80 hidden md:flex min-w-[38px] min-h-[38px] items-center justify-center"
               title="Layar Penuh"
             >
               {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             </button>
           </div>
         </header>
+      )}
+
+      {/* Compact Live Streak Strip for Mobile & Tablet */}
+      {userProfile && !isFocusMode && (
+        <div
+          className={`lg:hidden px-3 py-1.5 border-b flex items-center justify-between text-[11px] font-bold shrink-0 tabular-nums ${headerSurface[theme]}`}
+        >
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-[#6546C7]" />
+            <span>Sesi: {formatTimer}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Flame className={`w-3.5 h-3.5 ${streakCompletedToday ? 'text-emerald-600' : 'text-rose-500 fill-rose-500'}`} />
+            <span>
+              Streak Hari Ini: {Math.min(savedTodayMinutes, DAILY_STREAK_MIN_MINUTES)}/{DAILY_STREAK_MIN_MINUTES} mnt
+            </span>
+          </div>
+        </div>
       )}
 
       {/* Optional Quick Synopsis Popover */}
@@ -491,19 +511,19 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
 
       {/* Main Reading Stage */}
       <main
-        className={`flex-1 overflow-y-auto flex justify-center ${
+        className={`flex-1 min-h-0 flex justify-center ${
           isViewingPdf
             ? isFocusMode
-              ? 'p-1 sm:p-2 items-stretch'
-              : 'p-2 sm:p-4 md:p-5 items-stretch'
-            : 'p-4 sm:p-8 items-start sm:items-center'
+              ? 'p-0 sm:p-2 items-stretch overflow-hidden'
+              : 'p-1.5 sm:p-4 md:p-5 items-stretch overflow-hidden'
+            : 'p-3 sm:p-8 items-start sm:items-center overflow-y-auto'
         }`}
       >
         {isViewingPdf && pdfRenderUrl ? (
           <div
-            className={`w-full flex-1 flex flex-col rounded-2xl overflow-hidden border relative transition-all duration-200 ${
-              isWidePdf || isFocusMode ? 'max-w-7xl' : 'max-w-5xl'
-            } ${
+            className={`w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden relative transition-all duration-200 ${
+              isFocusMode ? 'sm:rounded-2xl' : 'rounded-xl sm:rounded-2xl border'
+            } ${isWidePdf || isFocusMode ? 'max-w-7xl' : 'max-w-5xl'} ${
               theme === 'dark'
                 ? 'bg-[#181B28] border-gray-800 shadow-2xl'
                 : theme === 'sepia'
@@ -512,12 +532,12 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
             }`}
           >
             {isIframeLoading && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white/85 backdrop-blur-xs text-gray-700 pointer-events-none">
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs text-gray-700 pointer-events-none">
                 <Loader2 className="w-8 h-8 text-[#6546C7] animate-spin" />
                 <div className="text-center px-4">
                   <p className="text-sm font-bold text-gray-900">Menyiapkan Halaman E-Book...</p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    Anda dapat langsung membaca di layar tanpa mengunduh file
+                    Langsung terbaca di layar HP, tablet, maupun laptop tanpa unduh file
                   </p>
                 </div>
               </div>
@@ -528,26 +548,26 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               title={book.title}
               allow="autoplay"
               onLoad={() => setIsIframeLoading(false)}
-              className="w-full h-full flex-1 min-h-[76vh] border-0 bg-white"
+              className="w-full h-full flex-1 min-h-0 border-0 bg-white"
             />
           </div>
         ) : (
           <div
-            className={`w-full max-w-3xl min-h-[540px] rounded-2xl p-6 sm:p-12 border transition-all flex flex-col justify-between ${paperStyles[theme]}`}
+            className={`w-full max-w-3xl min-h-[480px] sm:min-h-[540px] rounded-2xl p-5 sm:p-12 border transition-all flex flex-col justify-between ${paperStyles[theme]}`}
           >
             {/* Chapter Header */}
-            <div className="border-b pb-4 mb-6 border-current/15 flex items-center justify-between">
-              <span className="text-xs uppercase tracking-widest font-bold opacity-65">
+            <div className="border-b pb-3 sm:pb-4 mb-5 sm:mb-6 border-current/15 flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs uppercase tracking-widest font-bold opacity-65 truncate">
                 {book.category} &bull; MA AZ ZAHRAH
               </span>
-              <span className="text-xs font-semibold opacity-65 tabular-nums">
-                Hal {currentPage} dari {totalPages}
+              <span className="text-[11px] sm:text-xs font-semibold opacity-65 tabular-nums shrink-0">
+                Hal {currentPage} / {totalPages}
               </span>
             </div>
 
             {/* Book Content */}
-            <div className="flex-1 space-y-5 max-w-[65ch] mx-auto w-full">
-              <h3 className="text-xl sm:text-2xl font-black tracking-tight">
+            <div className="flex-1 space-y-4 sm:space-y-5 max-w-[65ch] mx-auto w-full">
+              <h3 className="text-lg sm:text-2xl font-black tracking-tight">
                 {currentChapter.title}
               </h3>
               <div className={`space-y-4 whitespace-pre-line font-serif ${fontSizes[fontSize]}`}>
@@ -556,7 +576,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
             </div>
 
             {/* Chapter Footer */}
-            <div className="pt-6 border-t border-current/15 mt-8 flex items-center justify-between text-xs opacity-60 tabular-nums">
+            <div className="pt-5 sm:pt-6 border-t border-current/15 mt-6 sm:mt-8 flex items-center justify-between text-[11px] sm:text-xs opacity-60 tabular-nums">
               <span>E-Library MAZRAH Pasuruan</span>
               <span>Kemajuan: {progressPercent}%</span>
             </div>
@@ -566,7 +586,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
 
       {/* Subtle Floating Control Pill when in Focus Mode */}
       {isFocusMode && (
-        <div className="fixed bottom-4 right-4 z-60 flex items-center gap-2 bg-gray-900/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-2xl border border-white/15 text-xs">
+        <div className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 sm:right-4 z-60 flex items-center gap-2 bg-gray-900/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-2xl border border-white/15 text-xs">
           {userProfile && (
             <span className="flex items-center gap-1.5 font-bold tabular-nums pr-2 border-r border-white/20">
               <Flame className={`w-3.5 h-3.5 ${streakCompletedToday ? 'text-emerald-400' : 'text-amber-400'}`} />
@@ -575,14 +595,14 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
           )}
           <button
             onClick={() => setIsFocusMode(false)}
-            className="flex items-center gap-1.5 font-bold text-purple-200 hover:text-white transition-colors"
+            className="flex items-center gap-1.5 font-bold text-purple-200 hover:text-white transition-colors min-h-[32px]"
           >
             <EyeOff className="w-3.5 h-3.5" />
             <span>Tampilkan Menu</span>
           </button>
           <button
             onClick={handleCloseReader}
-            className="ml-1 p-1 rounded-lg bg-white/10 hover:bg-rose-500 transition-colors"
+            className="ml-1 p-1.5 rounded-lg bg-white/10 hover:bg-rose-500 transition-colors min-w-[32px] min-h-[32px] flex items-center justify-center"
             title="Tutup Reader"
           >
             <X className="w-3.5 h-3.5" />
@@ -609,14 +629,14 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               <span>+50 Poin Literasi & Lencana Terbuka!</span>
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
               {onShareAchievement && (
                 <button
                   onClick={() => {
                     setShowCelebration(false);
                     onShareAchievement(book);
                   }}
-                  className="flex-1 py-2.5 px-4 bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors"
+                  className="flex-1 py-2.5 px-4 bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors min-h-[44px]"
                 >
                   <Share2 className="w-4 h-4" />
                   <span>Bagikan Prestasi</span>
@@ -624,7 +644,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               )}
               <button
                 onClick={() => setShowCelebration(false)}
-                className="py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors"
+                className="py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors min-h-[44px]"
               >
                 Lanjut Membaca
               </button>
@@ -633,21 +653,21 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
         </div>
       )}
 
-      {/* Bottom Navigation & Page Slider (Shown only in Text Mode so PDFs get maximum reading height) */}
+      {/* Bottom Navigation & Page Slider (Text Mode only) */}
       {!isViewingPdf && !isFocusMode && (
         <footer
-          className={`backdrop-blur-md border-t px-4 py-3 flex items-center justify-between gap-4 shrink-0 transition-colors ${headerSurface[theme]}`}
+          className={`backdrop-blur-md border-t px-3 sm:px-4 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-2 sm:gap-4 shrink-0 transition-colors ${headerSurface[theme]}`}
         >
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage <= 1}
-            className="px-3 sm:px-4 py-2 bg-black/5 hover:bg-black/10 disabled:opacity-40 rounded-xl text-xs font-bold flex items-center gap-1 transition-all"
+            className="px-3 sm:px-4 py-2 bg-black/5 hover:bg-black/10 disabled:opacity-40 rounded-xl text-xs font-bold flex items-center gap-1 transition-all min-h-[40px]"
           >
             <ChevronLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Sebelumnya</span>
           </button>
 
-          <div className="flex-1 max-w-md flex items-center gap-3">
+          <div className="flex-1 max-w-md flex items-center gap-2 sm:gap-3">
             <input
               type="range"
               min={1}
@@ -656,7 +676,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
               onChange={(e) => handlePageChange(Number(e.target.value))}
               className="w-full accent-[#6546C7] h-2 bg-black/10 rounded-lg cursor-pointer"
             />
-            <span className="text-xs font-bold shrink-0 min-w-[65px] text-right tabular-nums">
+            <span className="text-xs font-bold shrink-0 min-w-[55px] sm:min-w-[65px] text-right tabular-nums">
               {currentPage} / {totalPages}
             </span>
           </div>
@@ -664,7 +684,7 @@ export const DigitalReaderModal: React.FC<DigitalReaderModalProps> = ({
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage >= totalPages}
-            className="px-3 sm:px-4 py-2 bg-[#6546C7] hover:bg-purple-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition-all shadow-xs"
+            className="px-3 sm:px-4 py-2 bg-[#6546C7] hover:bg-purple-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition-all shadow-xs min-h-[40px]"
           >
             <span className="hidden sm:inline">Selanjutnya</span>
             <ChevronRight className="w-4 h-4" />

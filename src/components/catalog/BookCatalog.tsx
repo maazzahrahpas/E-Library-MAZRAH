@@ -75,7 +75,7 @@ export const BookCatalog: React.FC<BookCatalogProps> = ({ onOpenBook, onReadBook
   return (
     <div className="space-y-6 pb-12">
       {/* Header and Search Header */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-blue-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-blue-900 rounded-3xl p-5 sm:p-8 text-white shadow-xl">
         <div className="max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold backdrop-blur-md">
             <BookOpen className="w-3.5 h-3.5 text-amber-300" />
@@ -114,54 +114,60 @@ export const BookCatalog: React.FC<BookCatalogProps> = ({ onOpenBook, onReadBook
 
       {/* Filter and Category Pills */}
       <div className="space-y-3">
-        {/* Class level filter */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="font-bold text-gray-500 flex items-center gap-1 shrink-0">
-            <Filter className="w-3.5 h-3.5" />
-            Tingkat:
-          </span>
-          {['Semua', 'X', 'XI', 'XII'].map((lvl) => (
-            <button
-              key={lvl}
-              onClick={() => setSelectedClassLevel(lvl)}
-              className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-                selectedClassLevel === lvl
-                  ? 'bg-[#6546C7] text-white shadow-xs'
-                  : 'bg-white text-gray-600 hover:bg-purple-50 border border-gray-200'
-              }`}
-            >
-              {lvl === 'Semua' ? 'Semua Kelas' : `Kelas ${lvl}`}
-            </button>
-          ))}
+        {/* Class level, format & sort filter (wraps cleanly on phones & tablets) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <span className="font-bold text-gray-500 flex items-center gap-1 shrink-0">
+              <Filter className="w-3.5 h-3.5" />
+              Tingkat:
+            </span>
+            {['Semua', 'X', 'XI', 'XII'].map((lvl) => (
+              <button
+                key={lvl}
+                onClick={() => setSelectedClassLevel(lvl)}
+                className={`px-3 py-1.5 min-h-[34px] rounded-xl font-bold whitespace-nowrap transition-all ${
+                  selectedClassLevel === lvl
+                    ? 'bg-[#6546C7] text-white shadow-xs'
+                    : 'bg-white text-gray-600 hover:bg-purple-50 border border-gray-200'
+                }`}
+              >
+                {lvl === 'Semua' ? 'Semua Kelas' : `Kelas ${lvl}`}
+              </button>
+            ))}
+          </div>
 
-          <span className="font-bold text-gray-500 ml-4 shrink-0">Format:</span>
-          {['Semua', 'pdf', 'physical'].map((fmt) => (
-            <button
-              key={fmt}
-              onClick={() => setSelectedFormat(fmt)}
-              className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-                selectedFormat === fmt
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-white text-gray-600 hover:bg-blue-50 border border-gray-200'
-              }`}
-            >
-              {fmt === 'Semua' ? 'Semua Format' : fmt === 'pdf' ? 'E-Book Digital' : 'Buku Fisik'}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              <span className="font-bold text-gray-500 shrink-0 hidden sm:inline">Format:</span>
+              {['Semua', 'pdf', 'physical'].map((fmt) => (
+                <button
+                  key={fmt}
+                  onClick={() => setSelectedFormat(fmt)}
+                  className={`px-3 py-1.5 min-h-[34px] rounded-xl font-bold whitespace-nowrap transition-all ${
+                    selectedFormat === fmt
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-white text-gray-600 hover:bg-blue-50 border border-gray-200'
+                  }`}
+                >
+                  {fmt === 'Semua' ? 'Semua Format' : fmt === 'pdf' ? 'E-Book' : 'Cetak'}
+                </button>
+              ))}
+            </div>
 
-          {/* Sort By */}
-          <div className="ml-auto flex items-center gap-1.5 shrink-0">
-            <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-white border border-gray-200 text-gray-700 font-semibold rounded-xl px-2.5 py-1 text-xs focus:outline-hidden"
-            >
-              <option value="populer">Terpopuler</option>
-              <option value="rating">Rating Tertinggi</option>
-              <option value="dibaca">Paling Banyak Dibaca</option>
-              <option value="terbaru">Tahun Terbaru</option>
-            </select>
+            {/* Sort By */}
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto lg:ml-2">
+              <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="bg-white border border-gray-200 text-gray-700 font-semibold rounded-xl px-2.5 py-1.5 min-h-[34px] text-xs focus:outline-hidden"
+              >
+                <option value="populer">Terpopuler</option>
+                <option value="rating">Rating Tertinggi</option>
+                <option value="dibaca">Paling Banyak Dibaca</option>
+                <option value="terbaru">Tahun Terbaru</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -221,7 +227,7 @@ export const BookCatalog: React.FC<BookCatalogProps> = ({ onOpenBook, onReadBook
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
             {sortedBooks.map((book) => (
               <div
                 key={book.id}
@@ -237,39 +243,39 @@ export const BookCatalog: React.FC<BookCatalogProps> = ({ onOpenBook, onReadBook
                     alt={book.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
-                  <span className="absolute top-3 left-3 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold">
+                  <span className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold max-w-[65%] truncate">
                     {book.category}
                   </span>
-                  <span className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-amber-400 text-purple-950 text-[10px] font-extrabold uppercase">
-                    Kelas {book.classLevel}
+                  <span className="absolute top-2 right-2 sm:top-3 sm:right-3 px-1.5 sm:px-2 py-0.5 rounded-md bg-amber-400 text-purple-950 text-[9px] sm:text-[10px] font-extrabold uppercase">
+                    {book.classLevel === 'Semua' ? 'Umum' : `Kls ${book.classLevel}`}
                   </span>
 
                   {/* Format tag */}
-                  <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded bg-white/90 text-gray-800 text-[10px] font-bold backdrop-blur-xs">
+                  <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 px-2 py-0.5 rounded bg-white/90 text-gray-800 text-[9px] sm:text-[10px] font-bold backdrop-blur-xs">
                     {book.format === 'pdf' ? 'E-Book PDF' : 'Buku Cetak'}
                   </span>
                 </div>
 
                 {/* Details */}
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2.5 sm:space-y-3">
                   <div>
                     <h3
                       onClick={() => onOpenBook(book)}
-                      className="font-bold text-sm text-gray-900 line-clamp-2 cursor-pointer hover:text-[#6546C7] transition-colors"
+                      className="font-bold text-xs sm:text-sm text-gray-900 line-clamp-2 cursor-pointer hover:text-[#6546C7] transition-colors leading-snug"
                     >
                       {book.title}
                     </h3>
-                    <p className="text-xs text-gray-500 mt-1 line-clamp-1">{book.author}</p>
+                    <p className="text-[11px] sm:text-xs text-gray-500 mt-1 line-clamp-1">{book.author}</p>
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-gray-100">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-[11px] sm:text-xs">
                       <div className="flex items-center gap-1 text-amber-500 font-bold">
                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         <span>{book.rating}</span>
                         <span className="text-gray-400 font-normal">({book.reviewCount})</span>
                       </div>
-                      <span className="text-[11px] font-medium text-gray-500">
+                      <span className="text-[10px] sm:text-[11px] font-medium text-gray-500">
                         {book.pages} Hal
                       </span>
                     </div>
@@ -278,22 +284,22 @@ export const BookCatalog: React.FC<BookCatalogProps> = ({ onOpenBook, onReadBook
                     <div className="flex items-center gap-1.5 pt-1">
                       <button
                         onClick={() => onOpenBook(book)}
-                        className="flex-1 py-1.5 px-2.5 bg-purple-50 hover:bg-purple-100 text-[#6546C7] rounded-xl text-xs font-bold flex items-center justify-center gap-1 border border-purple-200 shadow-xs transition-colors"
+                        className="flex-1 py-1.5 px-2 sm:px-2.5 min-h-[38px] bg-purple-50 hover:bg-purple-100 text-[#6546C7] rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 border border-purple-200 shadow-xs transition-colors"
                         title="Pinjam Buku Ini"
                       >
-                        <BookmarkCheck className="w-3.5 h-3.5" />
+                        <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>Pinjam</span>
                       </button>
                       <button
                         onClick={() => onReadBook(book)}
-                        className="flex-1 py-1.5 px-2.5 bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-xs transition-colors"
+                        className="flex-1 py-1.5 px-2 sm:px-2.5 min-h-[38px] bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 shadow-xs transition-colors"
                       >
-                        <BookOpen className="w-3.5 h-3.5" />
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
                         <span>Baca</span>
                       </button>
                       <button
                         onClick={() => onOpenBook(book)}
-                        className="py-1.5 px-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors"
+                        className="hidden sm:inline-flex items-center justify-center py-1.5 px-2.5 min-h-[38px] bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors"
                       >
                         Detail
                       </button>

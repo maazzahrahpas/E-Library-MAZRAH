@@ -221,34 +221,34 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       )}
 
       {/* Gamification & Daily Goal Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Poin Card */}
         <div
           onClick={() => onNavigate('gamification')}
-          className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-3.5"
+          className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-2.5 sm:gap-3.5 min-w-0"
         >
-          <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <Sparkles className="w-6 h-6 fill-amber-400 text-amber-500" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 fill-amber-400 text-amber-500" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Total Poin</p>
-            <p className="text-xl font-black text-gray-900">{userProfile?.points || 0}</p>
-            <p className="text-[10px] text-amber-700 font-semibold">+5 login • +25 streak</p>
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium truncate">Total Poin</p>
+            <p className="text-lg sm:text-xl font-black text-gray-900">{userProfile?.points || 0}</p>
+            <p className="text-[10px] text-amber-700 font-semibold truncate">+5 login • +25 streak</p>
           </div>
         </div>
 
         {/* Streak Card */}
         <div
           onClick={() => onNavigate('gamification')}
-          className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-3.5"
+          className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-2.5 sm:gap-3.5 min-w-0"
         >
-          <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <Flame className="w-6 h-6 fill-rose-500 text-rose-500 animate-pulse" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <Flame className="w-5 h-5 sm:w-6 sm:h-6 fill-rose-500 text-rose-500 animate-pulse" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Daily Reading Streak</p>
-            <p className="text-xl font-black text-gray-900">{currentStreakDays} Hari</p>
-            <p className="text-[10px] text-rose-600 font-semibold">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium truncate">Daily Streak</p>
+            <p className="text-lg sm:text-xl font-black text-gray-900">{currentStreakDays} Hari</p>
+            <p className="text-[10px] text-rose-600 font-semibold truncate">
               {streakCompletedToday ? 'Tercapai hari ini!' : 'Target 15 mnt/hari'}
             </p>
           </div>
@@ -257,30 +257,30 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* Buku Selesai */}
         <div
           onClick={() => onNavigate('analytics')}
-          className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-3.5"
+          className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-2.5 sm:gap-3.5 min-w-0"
         >
-          <div className="w-12 h-12 rounded-xl bg-purple-100 text-[#6546C7] flex items-center justify-center shrink-0">
-            <BookOpen className="w-6 h-6" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-100 text-[#6546C7] flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Buku Dibaca</p>
-            <p className="text-xl font-black text-gray-900">{userProfile?.booksReadCount || 0} Judul</p>
-            <p className="text-[10px] text-purple-700 font-semibold">Khatam & pengayaan</p>
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium truncate">Buku Dibaca</p>
+            <p className="text-lg sm:text-xl font-black text-gray-900">{userProfile?.booksReadCount || 0} Judul</p>
+            <p className="text-[10px] text-purple-700 font-semibold truncate">Khatam & pengayaan</p>
           </div>
         </div>
 
         {/* Pinjaman Aktif */}
         <div
           onClick={() => onNavigate('my-loans')}
-          className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-3.5"
+          className="bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md cursor-pointer transition-all flex items-center gap-2.5 sm:gap-3.5 min-w-0"
         >
-          <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-            <BookmarkCheck className="w-6 h-6" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <BookmarkCheck className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <p className="text-xs text-gray-500 font-medium">Peminjaman</p>
-            <p className="text-xl font-black text-gray-900">{activeLoans.length} Buku</p>
-            <p className="text-[10px] text-blue-600 font-semibold">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs text-gray-500 font-medium truncate">Peminjaman</p>
+            <p className="text-lg sm:text-xl font-black text-gray-900">{activeLoans.length} Buku</p>
+            <p className="text-[10px] text-blue-600 font-semibold truncate">
               {activeLoans.some((l) => l.status === 'Terlambat') ? 'Ada terlambat' : 'Tepat waktu'}
             </p>
           </div>
@@ -325,7 +325,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
             <button
               onClick={handleStartDailyReading}
-              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold shadow-xs flex items-center justify-center gap-1.5 transition-all shrink-0 ${
+              className={`w-full md:w-auto px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-extrabold shadow-xs flex items-center justify-center gap-1.5 transition-all shrink-0 ${
                 streakCompletedToday
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                   : 'bg-[#6546C7] hover:bg-purple-700 text-white'
@@ -505,7 +505,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       onClick={() => {
                         if (book) onReadBook(book);
                       }}
-                      className="px-3.5 py-2 bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-xs"
+                      className="px-3.5 py-2 min-h-[40px] bg-[#6546C7] hover:bg-purple-700 text-white rounded-xl text-xs font-bold shrink-0 transition-colors shadow-xs"
                     >
                       Lanjut
                     </button>
@@ -518,7 +518,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
         {/* Active Loans & Deadlines (6 cols) with Return Feature */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-base text-gray-900 flex items-center gap-2">
               <BookmarkCheck className="w-4 h-4 text-blue-600" />
               <span>Peminjaman Aktif Saya</span>
@@ -662,7 +662,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {gradeRecommendations.map((book) => (
             <div
               key={book.id}
@@ -677,14 +677,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   alt={book.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                 />
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[9px] font-bold">
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[9px] font-bold max-w-[75%] truncate">
                   {book.category}
                 </span>
                 <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-white/90 text-gray-800 text-[9px] font-bold">
                   Tersedia: {book.availableCopies}
                 </span>
               </div>
-              <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
+              <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between space-y-2">
                 <div>
                   <h4
                     onClick={() => onOpenBook(book)}
@@ -698,14 +698,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <div className="flex items-center gap-1.5 pt-1">
                   <button
                     onClick={() => handleOpenBorrow(book)}
-                    className="flex-1 py-1.5 bg-[#6546C7] hover:bg-purple-700 text-white rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-colors"
+                    className="flex-1 py-1.5 min-h-[38px] bg-[#6546C7] hover:bg-purple-700 text-white rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs transition-colors"
                   >
                     <BookmarkCheck className="w-3 h-3" />
                     <span>Pinjam</span>
                   </button>
                   <button
                     onClick={() => onOpenBook(book)}
-                    className="px-2 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-[11px] font-semibold transition-colors"
+                    className="hidden sm:inline-flex items-center justify-center px-2.5 py-1.5 min-h-[38px] bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-[11px] font-semibold transition-colors"
                   >
                     Detail
                   </button>
@@ -753,12 +753,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* Quick Borrow Modal for Student & Teacher */}
       {showBorrowModal && userProfile && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <BookmarkCheck className="w-5 h-5 text-[#6546C7]" />
-                <h3 className="font-bold text-base text-gray-900">
+                <h3 className="font-bold text-sm sm:text-base text-gray-900">
                   Formulir Peminjaman Buku {isTeacher ? 'Pendidik' : 'Santri'}
                 </h3>
               </div>
@@ -767,7 +767,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   setShowBorrowModal(false);
                   setBorrowSuccess(false);
                 }}
-                className="text-gray-400 hover:text-gray-700"
+                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg min-w-[36px] min-h-[36px] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -836,7 +836,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-gray-700 mb-1">
                       Durasi Pinjam:
@@ -904,18 +904,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {/* Return Book Modal */}
       {returningLoan && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-base text-gray-900">
+                <h3 className="font-bold text-sm sm:text-base text-gray-900">
                   Kembalikan Buku
                 </h3>
               </div>
               <button
                 onClick={() => setReturningLoan(null)}
-                className="text-gray-400 hover:text-gray-700"
+                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg min-w-[36px] min-h-[36px] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>

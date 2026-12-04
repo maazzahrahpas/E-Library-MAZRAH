@@ -61,7 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
   }
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+    <aside className="md:w-56 lg:w-64 bg-white border-r border-gray-200 hidden md:flex flex-col shrink-0 min-h-[calc(100vh-4rem)]">
       {/* Role Context Card */}
       <div className="p-4 border-b border-gray-100">
         <div className="bg-gradient-to-br from-purple-50 to-indigo-50/60 rounded-xl p-3 border border-purple-100">
