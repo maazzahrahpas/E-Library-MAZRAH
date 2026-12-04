@@ -13,11 +13,20 @@ import {
   FileText,
   CheckCircle2,
   AlertCircle,
-  Loader2
+  Loader2,
+  Link2,
+  HardDrive
 } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 import { Book } from '../../types/library';
-import { compressCoverImage, uploadPdfFile, formatFileSize } from '../../utils/fileUpload';
+import {
+  compressCoverImage,
+  uploadPdfFile,
+  formatFileSize,
+  extractGoogleDriveFileId,
+  getGoogleDrivePreviewUrl,
+  isGoogleDriveUrl
+} from '../../utils/fileUpload';
 
 export const BookManagement: React.FC = () => {
   const { books, categories, addBook, updateBook, deleteBook } = useLibrary();
@@ -38,6 +47,8 @@ export const BookManagement: React.FC = () => {
   const [classLevel, setClassLevel] = useState<'Semua' | 'X' | 'XI' | 'XII'>('Semua');
   const [totalCopies, setTotalCopies] = useState(10);
   const [coverUrl, setCoverUrl] = useState('');
+  const [pdfSourceType, setPdfSourceType] = useState<'gdrive' | 'upload'>('gdrive');
+  const [gdriveUrl, setGdriveUrl] = useState('');
   const [fileUrl, setFileUrl] = useState('');
   const [pdfFileName, setPdfFileName] = useState('');
   const [pdfFileSize, setPdfFileSize] = useState<number | undefined>(undefined);
@@ -81,6 +92,8 @@ export const BookManagement: React.FC = () => {
     setClassLevel('Semua');
     setTotalCopies(10);
     setCoverUrl('');
+    setPdfSourceType('gdrive');
+    setGdriveUrl('');
     setFileUrl('');
     setPdfFileName('');
     setPdfFileSize(undefined);
@@ -104,9 +117,22 @@ export const BookManagement: React.FC = () => {
     setClassLevel(book.classLevel);
     setTotalCopies(book.totalCopies);
     setCoverUrl(book.coverUrl || '');
-    setFileUrl(book.fileUrl || '');
-    setPdfFileName(book.pdfFileName || (book.fileUrl ? 'Dokumen E-Book.pdf' : ''));
-    setPdfFileSize(book.pdfFileSize);
+
+    const existingUrl = book.fileUrl || '';
+    if (isGoogleDriveUrl(existingUrl)) {
+      setPdfSourceType('gdrive');
+      setGdriveUrl(existingUrl);
+      setFileUrl('');
+      setPdfFileName(book.pdfFileName || 'E-Book Google Drive');
+      setPdfFileSize(undefined);
+    } else {
+      setPdfSourceType(existingUrl ? 'upload' : 'gdrive');
+      setGdriveUrl('');
+      setFileUrl(existingUrl);
+      setPdfFileName(book.pdfFileName || (existingUrl ? 'Dokumen E-Book.pdf' : ''));
+      setPdfFileSize(book.pdfFileSize);
+    }
+
     setSynopsis(book.synopsis || '');
     setFormError(null);
     setPdfUploadProgress(0);
@@ -162,6 +188,9 @@ export const BookManagement: React.FC = () => {
     if (pdfInputRef.current) pdfInputRef.current.value = '';
   };
 
+  const detectedDriveId = extractGoogleDriveFileId(gdriveUrl);
+  const normalizedDrivePreviewUrl = getGoogleDrivePreviewUrl(gdriveUrl);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -176,14 +205,45 @@ export const BookManagement: React.FC = () => {
       return;
     }
 
-    if (format === 'pdf' && !fileUrl && !editingBook) {
-      setFormError('Untuk buku format E-Book, harap unggah file PDF terlebih dahulu.');
-      return;
-    }
-
     if (isUploadingCover || isUploadingPdf) {
       setFormError('Tunggu hingga proses unggah foto atau file PDF selesai.');
       return;
+    }
+
+    let resolvedFileUrl = '';
+    let resolvedFileName = '';
+    let resolvedFileSize: number | undefined = undefined;
+
+    if (format === 'pdf') {
+      if (pdfSourceType === 'gdrive') {
+        const trimmedDrive = gdriveUrl.trim();
+        if (!trimmedDrive) {
+          if (!editingBook) {
+            setFormError('Harap masukkan link file PDF Google Drive, atau beralih ke tab Upload PDF.');
+            return;
+          }
+        } else {
+          if (/drive\.google\.com\/drive\/folders\//i.test(trimmedDrive)) {
+            setFormError('Link yang dimasukkan adalah link folder. Harap salin link langsung ke file PDF-nya di Google Drive.');
+            return;
+          }
+          const previewUrl = getGoogleDrivePreviewUrl(trimmedDrive);
+          if (!previewUrl) {
+            setFormError('Format link Google Drive tidak valid. Pastikan Anda menempel link file (contoh: https://drive.google.com/file/d/.../view).');
+            return;
+          }
+          resolvedFileUrl = previewUrl;
+          resolvedFileName = 'E-Book Google Drive';
+        }
+      } else {
+        if (!fileUrl && !editingBook) {
+          setFormError('Untuk sumber Upload PDF, harap unggah file PDF terlebih dahulu atau gunakan Link Google Drive.');
+          return;
+        }
+        resolvedFileUrl = fileUrl;
+        resolvedFileName = pdfFileName;
+        resolvedFileSize = pdfFileSize;
+      }
     }
 
     setIsSubmitting(true);
@@ -204,9 +264,9 @@ export const BookManagement: React.FC = () => {
           totalCopies,
           availableCopies: nextAvailable,
           coverUrl,
-          fileUrl: format === 'pdf' ? fileUrl || undefined : undefined,
-          pdfFileName: format === 'pdf' ? pdfFileName || undefined : undefined,
-          pdfFileSize: format === 'pdf' ? pdfFileSize : undefined,
+          fileUrl: format === 'pdf' ? resolvedFileUrl : '',
+          pdfFileName: format === 'pdf' ? resolvedFileName : '',
+          pdfFileSize: format === 'pdf' ? resolvedFileSize : undefined,
           synopsis: synopsis.trim()
         });
       } else {
@@ -223,11 +283,11 @@ export const BookManagement: React.FC = () => {
           availableCopies: totalCopies,
           totalCopies,
           coverUrl,
-          ...(format === 'pdf' && fileUrl
+          ...(format === 'pdf' && resolvedFileUrl
             ? {
-                fileUrl,
-                pdfFileName,
-                pdfFileSize
+                fileUrl: resolvedFileUrl,
+                pdfFileName: resolvedFileName,
+                ...(resolvedFileSize ? { pdfFileSize: resolvedFileSize } : {})
               }
             : {}),
           synopsis: synopsis.trim(),
@@ -281,7 +341,7 @@ export const BookManagement: React.FC = () => {
             Koleksi Buku & E-Book
           </h1>
           <p className="text-xs sm:text-sm text-gray-500">
-            Tambah judul baru dengan unggah foto sampul & file PDF E-Book, kelola eksemplar, atau ekspor inventaris
+            Tambah koleksi dengan unggah foto sampul, link PDF Google Drive (ukuran besar), atau upload PDF langsung
           </p>
         </div>
 
@@ -333,84 +393,96 @@ export const BookManagement: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredBooks.map((book) => (
-                <tr key={book.id} className="hover:bg-purple-50/20 transition-colors">
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={book.coverUrl}
-                        alt={book.title}
-                        className="w-10 h-14 object-cover rounded-lg shadow-xs shrink-0 bg-gray-100"
-                      />
-                      <div className="max-w-xs">
-                        <p className="font-bold text-gray-900 line-clamp-2">{book.title}</p>
-                        <p className="text-[11px] text-gray-500">{book.author}</p>
+              {filteredBooks.map((book) => {
+                const isDriveSource = isGoogleDriveUrl(book.fileUrl);
+                return (
+                  <tr key={book.id} className="hover:bg-purple-50/20 transition-colors">
+                    <td className="p-4">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={book.coverUrl}
+                          alt={book.title}
+                          className="w-10 h-14 object-cover rounded-lg shadow-xs shrink-0 bg-gray-100"
+                        />
+                        <div className="max-w-xs">
+                          <p className="font-bold text-gray-900 line-clamp-2">{book.title}</p>
+                          <p className="text-[11px] text-gray-500">{book.author}</p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="p-4">
-                    <span className="font-semibold text-gray-800">{book.category}</span>
-                    <div className="text-[10px] text-purple-700 font-bold">Kelas {book.classLevel}</div>
-                  </td>
+                    <td className="p-4">
+                      <span className="font-semibold text-gray-800">{book.category}</span>
+                      <div className="text-[10px] text-purple-700 font-bold">Kelas {book.classLevel}</div>
+                    </td>
 
-                  <td className="p-4 text-gray-600">
-                    <div>{book.publisher}</div>
-                    <div className="text-[11px] text-gray-400">{book.year}</div>
-                  </td>
+                    <td className="p-4 text-gray-600">
+                      <div>{book.publisher}</div>
+                      <div className="text-[11px] text-gray-400">{book.year}</div>
+                    </td>
 
-                  <td className="p-4">
-                    <div className="flex flex-col items-start gap-1">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          book.format === 'pdf' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {book.format === 'pdf' ? 'E-Book PDF' : 'Cetak Fisik'}
-                      </span>
-                      {book.format === 'pdf' && book.fileUrl && (
-                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
-                          <span>PDF Terunggah</span>
+                    <td className="p-4">
+                      <div className="flex flex-col items-start gap-1">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            book.format === 'pdf' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {book.format === 'pdf' ? 'E-Book PDF' : 'Cetak Fisik'}
                         </span>
-                      )}
-                    </div>
-                  </td>
+                        {book.format === 'pdf' && book.fileUrl && (
+                          <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
+                            {isDriveSource ? (
+                              <>
+                                <HardDrive className="w-3 h-3" />
+                                <span>Google Drive</span>
+                              </>
+                            ) : (
+                              <>
+                                <FileText className="w-3 h-3" />
+                                <span>PDF Terunggah</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </td>
 
-                  <td className="p-4">
-                    <div className="font-bold text-gray-800">
-                      {book.availableCopies} / {book.totalCopies}
-                    </div>
-                    <div className="text-[10px] text-gray-400">Tersedia di rak</div>
-                  </td>
+                    <td className="p-4">
+                      <div className="font-bold text-gray-800">
+                        {book.availableCopies} / {book.totalCopies}
+                      </div>
+                      <div className="text-[10px] text-gray-400">Tersedia di rak</div>
+                    </td>
 
-                  <td className="p-4">
-                    <div className="flex items-center gap-1 font-bold text-amber-500">
-                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                      <span>{book.rating}</span>
-                    </div>
-                  </td>
+                    <td className="p-4">
+                      <div className="flex items-center gap-1 font-bold text-amber-500">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span>{book.rating}</span>
+                      </div>
+                    </td>
 
-                  <td className="p-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => handleOpenEdit(book)}
-                        className="p-1.5 text-gray-500 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition-colors"
-                        title="Sunting Buku"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(book.id)}
-                        className="p-1.5 text-gray-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                        title="Hapus Buku"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => handleOpenEdit(book)}
+                          className="p-1.5 text-gray-500 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition-colors"
+                          title="Sunting Buku"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(book.id)}
+                          className="p-1.5 text-gray-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Hapus Buku"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -510,7 +582,7 @@ export const BookManagement: React.FC = () => {
                     onChange={(e) => setFormat(e.target.value as 'pdf' | 'physical')}
                     className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden font-semibold text-purple-900"
                   >
-                    <option value="pdf">E-Book (Upload PDF)</option>
+                    <option value="pdf">E-Book PDF</option>
                     <option value="physical">Buku Fisik (Di Perpustakaan)</option>
                   </select>
                 </div>
@@ -547,7 +619,7 @@ export const BookManagement: React.FC = () => {
                 </div>
               </div>
 
-              {/* Cover Photo Upload (Replaces URL input completely) */}
+              {/* Cover Photo Upload (Tanpa URL) */}
               <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-gray-800 flex items-center gap-1.5">
@@ -555,7 +627,7 @@ export const BookManagement: React.FC = () => {
                     <span>
                       {format === 'physical'
                         ? 'Foto Cover Buku Fisik (Wajib Unggah Foto):'
-                        : 'Foto Cover E-Book (Unggah Gambar):'}
+                        : 'Foto Cover E-Book (Unggah Foto):'}
                     </span>
                   </label>
                   {coverUrl && (
@@ -633,94 +705,168 @@ export const BookManagement: React.FC = () => {
                 )}
               </div>
 
-              {/* PDF E-Book File Upload when format === 'pdf' */}
+              {/* PDF Source Selector: Google Drive Link (Large Files) OR Direct File Upload */}
               {format === 'pdf' ? (
                 <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <label className="font-bold text-gray-800 flex items-center gap-1.5">
                       <FileText className="w-4 h-4 text-blue-600" />
-                      <span>Upload File E-Book (Format PDF):</span>
+                      <span>Sumber File E-Book PDF:</span>
                     </label>
-                    {fileUrl && (
+
+                    <div className="inline-flex bg-white p-1 rounded-xl border border-blue-200/80 shadow-xs">
                       <button
                         type="button"
-                        onClick={handleRemovePdf}
-                        className="text-[11px] font-bold text-rose-600 hover:underline"
+                        onClick={() => {
+                          setPdfSourceType('gdrive');
+                          setFormError(null);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                          pdfSourceType === 'gdrive'
+                            ? 'bg-[#4285F4] text-white shadow-xs'
+                            : 'text-gray-600 hover:bg-gray-50'
+                        }`}
                       >
-                        Hapus File PDF
+                        <HardDrive className="w-3.5 h-3.5" />
+                        <span>Link Google Drive</span>
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfSourceType('upload');
+                          setFormError(null);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                          pdfSourceType === 'upload'
+                            ? 'bg-[#6546C7] text-white shadow-xs'
+                            : 'text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload PDF</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <input
-                    ref={pdfInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={handlePdfFileChange}
-                    className="hidden"
-                  />
-
-                  {isUploadingPdf ? (
-                    <div className="bg-white p-4 rounded-xl border border-blue-200 space-y-2">
-                      <div className="flex items-center justify-between font-bold text-blue-900">
-                        <span className="flex items-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                          <span>Mengunggah file PDF...</span>
+                  {pdfSourceType === 'gdrive' ? (
+                    <div className="space-y-2.5 bg-white p-3.5 rounded-xl border border-blue-200/70">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-blue-950 flex items-center gap-1.5">
+                          <Link2 className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Tautan File PDF Google Drive (Cocok untuk File Besar)</span>
                         </span>
-                        <span>{pdfUploadProgress}%</span>
                       </div>
-                      <div className="w-full bg-blue-100 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-blue-600 h-full transition-all duration-300"
-                          style={{ width: `${pdfUploadProgress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : fileUrl ? (
-                    <div className="bg-white p-3.5 rounded-xl border border-blue-200 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                          <FileText className="w-5 h-5" />
-                        </div>
-                        <div className="overflow-hidden">
-                          <p className="font-bold text-gray-900 truncate">
-                            {pdfFileName || 'Dokumen E-Book.pdf'}
-                          </p>
-                          <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>
-                              Siap dibaca di E-Reader
-                              {pdfFileSize ? ` • ${formatFileSize(pdfFileSize)}` : ''}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => pdfInputRef.current?.click()}
-                        className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg shrink-0"
-                      >
-                        Ganti PDF
-                      </button>
+                      <input
+                        type="url"
+                        placeholder="Tempel link Google Drive, contoh: https://drive.google.com/file/d/.../view"
+                        value={gdriveUrl}
+                        onChange={(e) => setGdriveUrl(e.target.value)}
+                        className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-400"
+                      />
+
+                      {gdriveUrl.trim() && (
+                        normalizedDrivePreviewUrl && detectedDriveId ? (
+                          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <div className="text-[11px]">
+                              <p className="font-bold">Link Google Drive Valid (ID: {detectedDriveId.slice(0, 12)}...)</p>
+                              <p className="opacity-90">Otomatis ditampilkan langsung di E-Reader tanpa perlu download file.</p>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2 text-[11px]">
+                            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>Pastikan link mengarah ke file PDF Google Drive (bukan link folder).</span>
+                          </div>
+                        )
+                      )}
+
+                      <p className="text-[11px] text-gray-500 leading-relaxed">
+                        Tips: Di Google Drive, klik kanan file PDF → <strong>Bagikan (Share)</strong> → ubah akses menjadi <strong>&quot;Siapa saja yang memiliki link (Pelihat / Viewer)&quot;</strong>, lalu salin dan tempel link di sini.
+                      </p>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => pdfInputRef.current?.click()}
-                      className="w-full py-5 px-4 border-2 border-dashed border-blue-300 hover:border-blue-600 bg-white hover:bg-blue-50/40 rounded-xl flex flex-col items-center justify-center gap-2 transition-colors text-center"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-gray-800">
-                          Klik untuk Upload File PDF E-Book
-                        </p>
-                        <p className="text-[11px] text-gray-500 mt-0.5">
-                          Pilih file .pdf dari komputer atau perangkat Anda (maksimal 20 MB)
-                        </p>
-                      </div>
-                    </button>
+                    <>
+                      <input
+                        ref={pdfInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handlePdfFileChange}
+                        className="hidden"
+                      />
+
+                      {isUploadingPdf ? (
+                        <div className="bg-white p-4 rounded-xl border border-blue-200 space-y-2">
+                          <div className="flex items-center justify-between font-bold text-blue-900">
+                            <span className="flex items-center gap-2">
+                              <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                              <span>Mengunggah file PDF...</span>
+                            </span>
+                            <span>{pdfUploadProgress}%</span>
+                          </div>
+                          <div className="w-full bg-blue-100 h-2 rounded-full overflow-hidden">
+                            <div
+                              className="bg-blue-600 h-full transition-all duration-300"
+                              style={{ width: `${pdfUploadProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : fileUrl ? (
+                        <div className="bg-white p-3.5 rounded-xl border border-blue-200 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                              <FileText className="w-5 h-5" />
+                            </div>
+                            <div className="overflow-hidden">
+                              <p className="font-bold text-gray-900 truncate">
+                                {pdfFileName || 'Dokumen E-Book.pdf'}
+                              </p>
+                              <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>
+                                  Siap dibaca di E-Reader
+                                  {pdfFileSize ? ` • ${formatFileSize(pdfFileSize)}` : ''}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => pdfInputRef.current?.click()}
+                              className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg"
+                            >
+                              Ganti
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleRemovePdf}
+                              className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => pdfInputRef.current?.click()}
+                          className="w-full py-5 px-4 border-2 border-dashed border-blue-300 hover:border-blue-600 bg-white hover:bg-blue-50/40 rounded-xl flex flex-col items-center justify-center gap-2 transition-colors text-center"
+                        >
+                          <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-800">
+                              Klik untuk Upload File PDF E-Book
+                            </p>
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              Pilih file .pdf langsung dari perangkat (untuk ukuran besar disarankan pakai Link Google Drive)
+                            </p>
+                          </div>
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               ) : (

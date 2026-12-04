@@ -22,7 +22,7 @@ import {
 import { Book } from '../../types/library';
 import { useLibrary } from '../../context/LibraryContext';
 import { useAuth } from '../../context/AuthContext';
-import { compressCoverImage } from '../../utils/fileUpload';
+import { compressCoverImage, getGoogleDrivePreviewUrl, isGoogleDriveUrl } from '../../utils/fileUpload';
 
 interface BookDetailModalProps {
   book: Book;
@@ -60,6 +60,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
   const [editCategory, setEditCategory] = useState(book.category);
   const [editCopies, setEditCopies] = useState(book.totalCopies);
   const [editCoverUrl, setEditCoverUrl] = useState(book.coverUrl);
+  const [editFileUrl, setEditFileUrl] = useState(book.fileUrl || '');
   const [editSynopsis, setEditSynopsis] = useState(book.synopsis);
 
   // Review state
@@ -104,6 +105,9 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
     e.preventDefault();
     const diff = editCopies - book.totalCopies;
     const nextAvailable = Math.max(0, Math.min(editCopies, book.availableCopies + diff));
+    const normalizedDrive = editFileUrl.trim() ? getGoogleDrivePreviewUrl(editFileUrl.trim()) : null;
+    const nextFileUrl = normalizedDrive || editFileUrl.trim();
+
     await updateBook(book.id, {
       title: editTitle,
       author: editAuthor,
@@ -113,6 +117,12 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
       totalCopies: editCopies,
       availableCopies: nextAvailable,
       coverUrl: editCoverUrl,
+      ...(book.format === 'pdf'
+        ? {
+            fileUrl: nextFileUrl,
+            ...(normalizedDrive ? { pdfFileName: 'E-Book Google Drive' } : {})
+          }
+        : {}),
       synopsis: editSynopsis
     });
     setIsEditingBook(false);
@@ -315,6 +325,21 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 </div>
               </div>
 
+              {book.format === 'pdf' && (
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Link File PDF Google Drive (Opsional):
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://drive.google.com/file/d/.../view"
+                    value={isGoogleDriveUrl(editFileUrl) || !editFileUrl.startsWith('data:') ? editFileUrl : ''}
+                    onChange={(e) => setEditFileUrl(e.target.value)}
+                    className="w-full p-2 bg-white border border-purple-200 rounded-xl"
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="block font-bold text-gray-700 mb-1">Sinopsis:</label>
                 <textarea
@@ -429,7 +454,7 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                 {book.format === 'pdf' && book.fileUrl && (
                   <div className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 bg-blue-50 text-blue-800 rounded-xl border border-blue-200">
                     <FileText className="w-4 h-4 text-blue-600" />
-                    <span>PDF Asli Tersedia</span>
+                    <span>{isGoogleDriveUrl(book.fileUrl) ? 'Baca Langsung Google Drive' : 'E-Book Siap Baca'}</span>
                   </div>
                 )}
               </div>

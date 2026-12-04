@@ -12,6 +12,63 @@ export function formatFileSize(bytes?: number): string {
 }
 
 /**
+ * Extracts Google Drive file ID from common sharing URL formats:
+ * - https://drive.google.com/file/d/FILE_ID/view?usp=sharing
+ * - https://drive.google.com/file/d/FILE_ID/preview
+ * - https://drive.google.com/open?id=FILE_ID
+ * - https://drive.google.com/uc?id=FILE_ID&export=download
+ * - https://docs.google.com/file/d/FILE_ID/edit
+ */
+export function extractGoogleDriveFileId(url: string): string | null {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  const patterns = [
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /docs\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/drive\/folders\/([a-zA-Z0-9_-]+)/i
+  ];
+
+  for (const regex of patterns) {
+    const match = trimmed.match(regex);
+    if (match && match[1]) {
+      return match[1];
+    }
+  }
+
+  // Also check URL query param ?id= for googleusercontent/drive links
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname.includes('google.com')) {
+      const idParam = parsed.searchParams.get('id');
+      if (idParam && /^[a-zA-Z0-9_-]+$/.test(idParam)) {
+        return idParam;
+      }
+    }
+  } catch {
+    // ignore invalid URL
+  }
+
+  return null;
+}
+
+export function isGoogleDriveUrl(url?: string): boolean {
+  if (!url) return false;
+  return /drive\.google\.com|docs\.google\.com\/file\/d\//i.test(url);
+}
+
+export function getGoogleDrivePreviewUrl(url?: string): string | null {
+  if (!url) return null;
+  if (/drive\.google\.com\/drive\/folders\//i.test(url)) {
+    return null;
+  }
+  const fileId = extractGoogleDriveFileId(url);
+  if (!fileId) return null;
+  return `https://drive.google.com/file/d/${fileId}/preview`;
+}
+
+/**
  * Compresses an uploaded cover photo in the browser to a crisp JPEG Data URL (~30-70 KB)
  * so it uploads instantaneously and works reliably without URL input or Storage CORS issues.
  */
