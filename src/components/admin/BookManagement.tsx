@@ -15,9 +15,13 @@ import {
   AlertCircle,
   Loader2,
   Link2,
-  HardDrive
+  HardDrive,
+  FolderOpen,
+  CloudUpload,
+  RefreshCw
 } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
+import { useAuth } from '../../context/AuthContext';
 import { Book } from '../../types/library';
 import {
   compressCoverImage,
@@ -27,9 +31,22 @@ import {
   getGoogleDrivePreviewUrl,
   isGoogleDriveUrl
 } from '../../utils/fileUpload';
+import {
+  uploadPdfToGoogleDrive,
+  DriveAuthExpiredError
+} from '../../utils/googleDriveUpload';
+
+type PdfSourceMode = 'drive-upload' | 'drive-link' | 'local-upload';
 
 export const BookManagement: React.FC = () => {
   const { books, categories, addBook, updateBook, deleteBook } = useLibrary();
+  const {
+    driveConnected,
+    driveConnecting,
+    connectGoogleDrive,
+    getDriveAccessToken,
+    disconnectGoogleDrive
+  } = useAuth();
 
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -47,22 +64,25 @@ export const BookManagement: React.FC = () => {
   const [classLevel, setClassLevel] = useState<'Semua' | 'X' | 'XI' | 'XII'>('Semua');
   const [totalCopies, setTotalCopies] = useState(10);
   const [coverUrl, setCoverUrl] = useState('');
-  const [pdfSourceType, setPdfSourceType] = useState<'gdrive' | 'upload'>('gdrive');
+  const [pdfSourceType, setPdfSourceType] = useState<PdfSourceMode>('drive-upload');
   const [gdriveUrl, setGdriveUrl] = useState('');
   const [fileUrl, setFileUrl] = useState('');
   const [pdfFileName, setPdfFileName] = useState('');
   const [pdfFileSize, setPdfFileSize] = useState<number | undefined>(undefined);
+  const [driveFolderPath, setDriveFolderPath] = useState('');
   const [synopsis, setSynopsis] = useState('');
 
   // Upload & feedback states
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [pdfUploadProgress, setPdfUploadProgress] = useState(0);
+  const [pdfUploadStatusLabel, setPdfUploadStatusLabel] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
+  const drivePdfInputRef = useRef<HTMLInputElement>(null);
 
   const filteredBooks = books.filter((b) => {
     const q = search.toLowerCase();
@@ -77,6 +97,7 @@ export const BookManagement: React.FC = () => {
   const resetUploadInputs = () => {
     if (coverInputRef.current) coverInputRef.current.value = '';
     if (pdfInputRef.current) pdfInputRef.current.value = '';
+    if (drivePdfInputRef.current) drivePdfInputRef.current.value = '';
   };
 
   const handleOpenAdd = () => {
@@ -92,14 +113,16 @@ export const BookManagement: React.FC = () => {
     setClassLevel('Semua');
     setTotalCopies(10);
     setCoverUrl('');
-    setPdfSourceType('gdrive');
+    setPdfSourceType('drive-upload');
     setGdriveUrl('');
     setFileUrl('');
     setPdfFileName('');
     setPdfFileSize(undefined);
+    setDriveFolderPath('');
     setSynopsis('');
     setFormError(null);
     setPdfUploadProgress(0);
+    setPdfUploadStatusLabel('');
     resetUploadInputs();
     setShowAddModal(true);
   };
@@ -120,22 +143,32 @@ export const BookManagement: React.FC = () => {
 
     const existingUrl = book.fileUrl || '';
     if (isGoogleDriveUrl(existingUrl)) {
-      setPdfSourceType('gdrive');
+      setPdfSourceType('drive-link');
       setGdriveUrl(existingUrl);
-      setFileUrl('');
+      setFileUrl(existingUrl);
       setPdfFileName(book.pdfFileName || 'E-Book Google Drive');
-      setPdfFileSize(undefined);
-    } else {
-      setPdfSourceType(existingUrl ? 'upload' : 'gdrive');
+      setPdfFileSize(book.pdfFileSize);
+      setDriveFolderPath('');
+    } else if (existingUrl) {
+      setPdfSourceType('local-upload');
       setGdriveUrl('');
       setFileUrl(existingUrl);
-      setPdfFileName(book.pdfFileName || (existingUrl ? 'Dokumen E-Book.pdf' : ''));
+      setPdfFileName(book.pdfFileName || 'Dokumen E-Book.pdf');
       setPdfFileSize(book.pdfFileSize);
+      setDriveFolderPath('');
+    } else {
+      setPdfSourceType('drive-upload');
+      setGdriveUrl('');
+      setFileUrl('');
+      setPdfFileName('');
+      setPdfFileSize(undefined);
+      setDriveFolderPath('');
     }
 
     setSynopsis(book.synopsis || '');
     setFormError(null);
     setPdfUploadProgress(0);
+    setPdfUploadStatusLabel('');
     resetUploadInputs();
     setShowAddModal(true);
   };
@@ -156,6 +189,73 @@ export const BookManagement: React.FC = () => {
     }
   };
 
+  const handleConnectDrive = async () => {
+    setFormError(null);
+    try {
+      await connectGoogleDrive();
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal menghubungkan akun Google Drive.'
+      );
+    }
+  };
+
+  const handleDrivePdfFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const token = getDriveAccessToken();
+    if (!token) {
+      setFormError(
+        'Koneksi Google Drive belum aktif atau sesi telah berakhir. Klik tombol "Hubungkan Google Drive" terlebih dahulu.'
+      );
+      if (drivePdfInputRef.current) drivePdfInputRef.current.value = '';
+      return;
+    }
+
+    setFormError(null);
+    setIsUploadingPdf(true);
+    setPdfUploadProgress(5);
+    setPdfUploadStatusLabel('Menyiapkan folder perpustakaan di Google Drive...');
+    try {
+      const uploaded = await uploadPdfToGoogleDrive(file, {
+        accessToken: token,
+        bookTitle: title,
+        categoryName: category,
+        year,
+        onProgress: (pct, stageLabel) => {
+          setPdfUploadProgress(pct);
+          if (stageLabel) setPdfUploadStatusLabel(stageLabel);
+        }
+      });
+
+      setFileUrl(uploaded.fileUrl);
+      setGdriveUrl(uploaded.fileUrl);
+      setPdfFileName(uploaded.fileName);
+      setPdfFileSize(uploaded.fileSize);
+      setDriveFolderPath(uploaded.folderPath);
+
+      if (!title.trim()) {
+        const cleanTitle = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+        if (cleanTitle) setTitle(cleanTitle);
+      }
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        disconnectGoogleDrive();
+      }
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mengunggah PDF otomatis ke Google Drive.'
+      );
+      if (drivePdfInputRef.current) drivePdfInputRef.current.value = '';
+    } finally {
+      setIsUploadingPdf(false);
+    }
+  };
+
   const handlePdfFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -163,11 +263,13 @@ export const BookManagement: React.FC = () => {
     setFormError(null);
     setIsUploadingPdf(true);
     setPdfUploadProgress(10);
+    setPdfUploadStatusLabel('Mengunggah file PDF...');
     try {
       const uploaded = await uploadPdfFile(file, (pct) => setPdfUploadProgress(pct));
       setFileUrl(uploaded.fileUrl);
       setPdfFileName(uploaded.fileName);
       setPdfFileSize(uploaded.fileSize);
+      setDriveFolderPath('');
       if (!title.trim()) {
         const cleanTitle = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
         if (cleanTitle) setTitle(cleanTitle);
@@ -182,10 +284,14 @@ export const BookManagement: React.FC = () => {
 
   const handleRemovePdf = () => {
     setFileUrl('');
+    setGdriveUrl('');
     setPdfFileName('');
     setPdfFileSize(undefined);
+    setDriveFolderPath('');
     setPdfUploadProgress(0);
+    setPdfUploadStatusLabel('');
     if (pdfInputRef.current) pdfInputRef.current.value = '';
+    if (drivePdfInputRef.current) drivePdfInputRef.current.value = '';
   };
 
   const detectedDriveId = extractGoogleDriveFileId(gdriveUrl);
@@ -215,13 +321,27 @@ export const BookManagement: React.FC = () => {
     let resolvedFileSize: number | undefined = undefined;
 
     if (format === 'pdf') {
-      if (pdfSourceType === 'gdrive') {
+      if (pdfSourceType === 'drive-upload') {
+        const resolvedDriveUrl = fileUrl.trim() || (editingBook?.fileUrl || '');
+        if (!resolvedDriveUrl && !editingBook) {
+          setFormError(
+            'Silakan hubungkan Google Drive dan unggah file PDF terlebih dahulu, atau gunakan tab Link Drive.'
+          );
+          return;
+        }
+        resolvedFileUrl = resolvedDriveUrl;
+        resolvedFileName = pdfFileName || editingBook?.pdfFileName || 'E-Book Google Drive';
+        resolvedFileSize = pdfFileSize ?? editingBook?.pdfFileSize;
+      } else if (pdfSourceType === 'drive-link') {
         const trimmedDrive = gdriveUrl.trim();
         if (!trimmedDrive) {
           if (!editingBook) {
-            setFormError('Harap masukkan link file PDF Google Drive, atau beralih ke tab Upload PDF.');
+            setFormError('Harap masukkan link file PDF Google Drive, atau beralih ke tab Upload ke Drive.');
             return;
           }
+          resolvedFileUrl = editingBook.fileUrl || '';
+          resolvedFileName = editingBook.pdfFileName || '';
+          resolvedFileSize = editingBook.pdfFileSize;
         } else {
           if (/drive\.google\.com\/drive\/folders\//i.test(trimmedDrive)) {
             setFormError('Link yang dimasukkan adalah link folder. Harap salin link langsung ke file PDF-nya di Google Drive.');
@@ -233,16 +353,17 @@ export const BookManagement: React.FC = () => {
             return;
           }
           resolvedFileUrl = previewUrl;
-          resolvedFileName = 'E-Book Google Drive';
+          resolvedFileName = pdfFileName || 'E-Book Google Drive';
+          resolvedFileSize = pdfFileSize;
         }
       } else {
         if (!fileUrl && !editingBook) {
-          setFormError('Untuk sumber Upload PDF, harap unggah file PDF terlebih dahulu atau gunakan Link Google Drive.');
+          setFormError('Harap unggah file PDF terlebih dahulu atau gunakan tab Upload ke Drive.');
           return;
         }
-        resolvedFileUrl = fileUrl;
-        resolvedFileName = pdfFileName;
-        resolvedFileSize = pdfFileSize;
+        resolvedFileUrl = fileUrl || editingBook?.fileUrl || '';
+        resolvedFileName = pdfFileName || editingBook?.pdfFileName || '';
+        resolvedFileSize = pdfFileSize ?? editingBook?.pdfFileSize;
       }
     }
 
@@ -341,11 +462,31 @@ export const BookManagement: React.FC = () => {
             Koleksi Buku & E-Book
           </h1>
           <p className="text-xs sm:text-sm text-gray-500">
-            Tambah koleksi dengan unggah foto sampul, link PDF Google Drive (ukuran besar), atau upload PDF langsung
+            Tambah koleksi dengan foto cover serta upload PDF otomatis tersusun rapi ke Google Drive atau link Drive yang sudah ada
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleConnectDrive}
+            disabled={driveConnecting}
+            className={`px-3.5 py-2.5 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors min-h-[42px] border ${
+              driveConnected
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+            }`}
+            title="Hubungkan Google Drive Perpustakaan untuk upload PDF otomatis"
+          >
+            {driveConnecting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <HardDrive className="w-4 h-4" />
+            )}
+            <span>
+              {driveConnected ? 'Drive Terhubung' : 'Hubungkan Google Drive'}
+            </span>
+          </button>
           <button
             onClick={exportCSV}
             className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors min-h-[42px]"
@@ -770,55 +911,234 @@ export const BookManagement: React.FC = () => {
                 )}
               </div>
 
-              {/* PDF Source Selector: Google Drive Link (Large Files) OR Direct File Upload */}
+              {/* PDF Source Selector: Auto Upload to Google Drive (Default), Link Google Drive (Fallback), or Local Upload */}
               {format === 'pdf' ? (
-                <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-3">
+                  <div className="flex flex-col gap-2">
                     <label className="font-bold text-gray-800 flex items-center gap-1.5">
                       <FileText className="w-4 h-4 text-blue-600" />
                       <span>Sumber File E-Book PDF:</span>
                     </label>
 
-                    <div className="inline-flex bg-white p-1 rounded-xl border border-blue-200/80 shadow-xs">
+                    <div className="flex flex-wrap gap-1 bg-white p-1 rounded-xl border border-blue-200/80 shadow-xs">
                       <button
                         type="button"
                         onClick={() => {
-                          setPdfSourceType('gdrive');
+                          setPdfSourceType('drive-upload');
                           setFormError(null);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                          pdfSourceType === 'gdrive'
+                        className={`flex-1 min-w-[115px] px-2.5 py-2 min-h-[36px] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                          pdfSourceType === 'drive-upload'
                             ? 'bg-[#4285F4] text-white shadow-xs'
                             : 'text-gray-600 hover:bg-gray-50'
                         }`}
                       >
-                        <HardDrive className="w-3.5 h-3.5" />
-                        <span>Link Google Drive</span>
+                        <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                        <span>Upload ke Drive</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          setPdfSourceType('upload');
+                          setPdfSourceType('drive-link');
                           setFormError(null);
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                          pdfSourceType === 'upload'
+                        className={`flex-1 min-w-[115px] px-2.5 py-2 min-h-[36px] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                          pdfSourceType === 'drive-link'
+                            ? 'bg-blue-700 text-white shadow-xs'
+                            : 'text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        <Link2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Tempel Link Drive</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfSourceType('local-upload');
+                          setFormError(null);
+                        }}
+                        className={`flex-1 min-w-[115px] px-2.5 py-2 min-h-[36px] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                          pdfSourceType === 'local-upload'
                             ? 'bg-[#6546C7] text-white shadow-xs'
                             : 'text-gray-600 hover:bg-gray-50'
                         }`}
                       >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Upload PDF</span>
+                        <Upload className="w-3.5 h-3.5 shrink-0" />
+                        <span>Upload Storage</span>
                       </button>
                     </div>
                   </div>
 
-                  {pdfSourceType === 'gdrive' ? (
+                  {pdfSourceType === 'drive-upload' ? (
+                    <div className="space-y-3">
+                      <input
+                        ref={drivePdfInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handleDrivePdfFileChange}
+                        className="hidden"
+                      />
+
+                      {/* Google Drive Connection Status Bar */}
+                      <div className="bg-white p-3 rounded-xl border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                              driveConnected
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-blue-100 text-blue-700'
+                            }`}
+                          >
+                            <HardDrive className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-gray-900 flex items-center gap-1.5 flex-wrap">
+                              <span>
+                                {driveConnected
+                                  ? 'Google Drive Terhubung'
+                                  : 'Hubungkan Google Drive Perpustakaan'}
+                              </span>
+                              {driveConnected && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                  Siap Upload
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                              File otomatis tersimpan rapi di folder{' '}
+                              <span className="font-semibold text-gray-700">
+                                E-Library MAZRAH - Koleksi E-Book / {category || 'Umum'}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        {driveConnected ? (
+                          <button
+                            type="button"
+                            onClick={handleConnectDrive}
+                            disabled={driveConnecting || isUploadingPdf}
+                            className="px-3 py-1.5 min-h-[36px] bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg text-[11px] flex items-center justify-center gap-1 shrink-0"
+                          >
+                            <RefreshCw className={`w-3.5 h-3.5 ${driveConnecting ? 'animate-spin' : ''}`} />
+                            <span>Hubungkan Ulang</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleConnectDrive}
+                            disabled={driveConnecting}
+                            className="px-3.5 py-2 min-h-[38px] bg-[#4285F4] hover:bg-blue-600 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-xs shrink-0 transition-colors"
+                          >
+                            {driveConnecting ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <HardDrive className="w-4 h-4" />
+                            )}
+                            <span>{driveConnecting ? 'Menghubungkan...' : 'Hubungkan Drive'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {isUploadingPdf ? (
+                        <div className="bg-white p-4 rounded-xl border border-blue-200 space-y-2">
+                          <div className="flex items-center justify-between font-bold text-blue-900 gap-2">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+                              <span className="truncate">
+                                {pdfUploadStatusLabel || 'Mengunggah PDF ke Google Drive...'}
+                              </span>
+                            </span>
+                            <span className="shrink-0">{pdfUploadProgress}%</span>
+                          </div>
+                          <div className="w-full bg-blue-100 h-2 rounded-full overflow-hidden">
+                            <div
+                              className="bg-[#4285F4] h-full transition-all duration-300"
+                              style={{ width: `${pdfUploadProgress}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : fileUrl && isGoogleDriveUrl(fileUrl) ? (
+                        <div className="bg-white p-3.5 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-5 h-5" />
+                            </div>
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="font-bold text-gray-900 truncate">
+                                {pdfFileName || 'E-Book Google Drive.pdf'}
+                              </p>
+                              <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 flex-wrap">
+                                <span>
+                                  Tersimpan otomatis di Google Drive
+                                  {pdfFileSize ? ` • ${formatFileSize(pdfFileSize)}` : ''}
+                                </span>
+                              </p>
+                              {driveFolderPath && (
+                                <p className="text-[10px] text-gray-500 flex items-center gap-1 truncate">
+                                  <FolderOpen className="w-3 h-3 text-amber-500 shrink-0" />
+                                  <span className="truncate">{driveFolderPath}</span>
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!getDriveAccessToken()) {
+                                  handleConnectDrive();
+                                  return;
+                                }
+                                drivePdfInputRef.current?.click();
+                              }}
+                              className="px-3 py-1.5 min-h-[36px] bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg"
+                            >
+                              Ganti File
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleRemovePdf}
+                              className="px-2.5 py-1.5 min-h-[36px] bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!getDriveAccessToken()) {
+                              handleConnectDrive();
+                              return;
+                            }
+                            drivePdfInputRef.current?.click();
+                          }}
+                          className="w-full py-5 px-4 border-2 border-dashed border-blue-300 hover:border-[#4285F4] bg-white hover:bg-blue-50/40 rounded-xl flex flex-col items-center justify-center gap-2 transition-colors text-center"
+                        >
+                          <div className="w-10 h-10 rounded-full bg-blue-100 text-[#4285F4] flex items-center justify-center">
+                            <CloudUpload className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-800">
+                              {driveConnected
+                                ? 'Klik untuk Pilih & Upload PDF ke Google Drive'
+                                : 'Klik untuk Hubungkan Google Drive Terlebih Dahulu'}
+                            </p>
+                            <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+                              Otomatis masuk folder kategori, izin baca aktif untuk santri, dan mendukung file PDF berukuran besar (hingga 150 MB).
+                            </p>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  ) : pdfSourceType === 'drive-link' ? (
                     <div className="space-y-2.5 bg-white p-3.5 rounded-xl border border-blue-200/70">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-blue-950 flex items-center gap-1.5">
                           <Link2 className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Tautan File PDF Google Drive (Cocok untuk File Besar)</span>
+                          <span>Tautan File PDF Google Drive (Cadangan / Data Lama)</span>
                         </span>
                       </div>
                       <input
@@ -847,7 +1167,7 @@ export const BookManagement: React.FC = () => {
                       )}
 
                       <p className="text-[11px] text-gray-500 leading-relaxed">
-                        Tips: Di Google Drive, klik kanan file PDF → <strong>Bagikan (Share)</strong> → ubah akses menjadi <strong>&quot;Siapa saja yang memiliki link (Pelihat / Viewer)&quot;</strong>, lalu salin dan tempel link di sini.
+                        Tips: Gunakan opsi ini jika file PDF sudah ada di Google Drive. Pastikan akses file diset ke <strong>&quot;Siapa saja yang memiliki link (Pelihat / Viewer)&quot;</strong>.
                       </p>
                     </div>
                   ) : (
@@ -876,8 +1196,8 @@ export const BookManagement: React.FC = () => {
                             />
                           </div>
                         </div>
-                      ) : fileUrl ? (
-                        <div className="bg-white p-3.5 rounded-xl border border-blue-200 flex items-center justify-between gap-3">
+                      ) : fileUrl && !isGoogleDriveUrl(fileUrl) ? (
+                        <div className="bg-white p-3.5 rounded-xl border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3 overflow-hidden">
                             <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                               <FileText className="w-5 h-5" />
@@ -899,14 +1219,14 @@ export const BookManagement: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => pdfInputRef.current?.click()}
-                              className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg"
+                              className="px-3 py-1.5 min-h-[36px] bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg"
                             >
                               Ganti
                             </button>
                             <button
                               type="button"
                               onClick={handleRemovePdf}
-                              className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg"
+                              className="px-2.5 py-1.5 min-h-[36px] bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg"
                             >
                               Hapus
                             </button>
@@ -923,10 +1243,10 @@ export const BookManagement: React.FC = () => {
                           </div>
                           <div>
                             <p className="font-bold text-gray-800">
-                              Klik untuk Upload File PDF E-Book
+                              Klik untuk Upload File PDF ke Penyimpanan Aplikasi
                             </p>
                             <p className="text-[11px] text-gray-500 mt-0.5">
-                              Pilih file .pdf langsung dari perangkat (untuk ukuran besar disarankan pakai Link Google Drive)
+                              Untuk PDF berukuran besar disarankan memakai tab &quot;Upload ke Drive&quot;.
                             </p>
                           </div>
                         </button>

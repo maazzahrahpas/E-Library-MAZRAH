@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { User, onAuthStateChanged, signOut as fbSignOut } from 'firebase/auth';
+import {
+  User,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signOut as fbSignOut
+} from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, DocumentSnapshot } from 'firebase/firestore';
 import {
   auth,
@@ -12,6 +17,10 @@ import {
   OperationType
 } from '../firebase/config';
 import { UserProfile, UserRole } from '../types/library';
+
+export const GOOGLE_DRIVE_SCOPES = [
+  'https://www.googleapis.com/auth/drive.file'
+];
 
 export interface DailyRewardNotice {
   id: string;
@@ -39,6 +48,11 @@ interface AuthContextType {
   dismissDailyRewardNotice: () => void;
   authErrorNotice: string | null;
   dismissAuthErrorNotice: () => void;
+  driveConnected: boolean;
+  driveConnecting: boolean;
+  connectGoogleDrive: () => Promise<string | null>;
+  getDriveAccessToken: () => string | null;
+  disconnectGoogleDrive: () => void;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   addPoints: (amount: number, reason?: string) => Promise<void>;
@@ -82,11 +96,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [dailyRewardNotice, setDailyRewardNotice] = useState<DailyRewardNotice | null>(null);
   const [authErrorNotice, setAuthErrorNotice] = useState<string | null>(null);
+  const [driveConnected, setDriveConnected] = useState<boolean>(false);
+  const [driveConnecting, setDriveConnecting] = useState<boolean>(false);
+
+  // In-memory only Google Drive OAuth token cache (never persisted in localStorage/sessionStorage)
+  const driveAccessTokenRef = useRef<string | null>(null);
+  const driveTokenExpiresAtRef = useRef<number>(0);
 
   const userProfileRef = useRef<UserProfile | null>(null);
   const updateLocalProfile = (next: UserProfile | null) => {
     userProfileRef.current = next;
     setUserProfile(next);
+  };
+
+  const clearDriveTokenInMemory = () => {
+    driveAccessTokenRef.current = null;
+    driveTokenExpiresAtRef.current = 0;
+    setDriveConnected(false);
   };
 
   // Handle redirect result if standalone redirect login was triggered (e.g. mobile/Vercel)
@@ -273,6 +299,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCurrentUser(null);
         updateLocalProfile(null);
         setDailyRewardNotice(null);
+        clearDriveTokenInMemory();
       }
       setLoading(false);
     });
@@ -363,8 +390,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const connectGoogleDrive = async (): Promise<string | null> => {
+    const driveProvider = new GoogleAuthProvider();
+    GOOGLE_DRIVE_SCOPES.forEach((scope) => driveProvider.addScope(scope));
+    driveProvider.setCustomParameters({
+      prompt: currentUser?.email ? 'consent' : 'consent select_account',
+      ...(currentUser?.email ? { login_hint: currentUser.email } : {})
+    });
+
+    setDriveConnecting(true);
+    try {
+      const result = await signInWithPopup(auth, driveProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      const token = credential?.accessToken || null;
+      if (!token) {
+        throw new Error(
+          'Token akses Google Drive tidak diterima. Pastikan Anda mencentang izin Google Drive saat login.'
+        );
+      }
+      driveAccessTokenRef.current = token;
+      driveTokenExpiresAtRef.current = Date.now() + 50 * 60 * 1000;
+      setDriveConnected(true);
+      return token;
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') {
+        return null;
+      }
+      if (code === 'auth/popup-blocked') {
+        throw new Error(
+          'Popup izin Google Drive diblokir browser. Harap izinkan popup pada browser Anda lalu coba kembali.'
+        );
+      }
+      throw error instanceof Error
+        ? error
+        : new Error('Gagal menghubungkan akun Google Drive. Silakan coba kembali.');
+    } finally {
+      setDriveConnecting(false);
+    }
+  };
+
+  const getDriveAccessToken = (): string | null => {
+    if (!driveAccessTokenRef.current) return null;
+    if (Date.now() >= driveTokenExpiresAtRef.current) {
+      clearDriveTokenInMemory();
+      return null;
+    }
+    return driveAccessTokenRef.current;
+  };
+
   const logout = async () => {
     try {
+      clearDriveTokenInMemory();
       if (auth.currentUser) {
         await fbSignOut(auth);
       }
@@ -534,6 +611,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dismissDailyRewardNotice: () => setDailyRewardNotice(null),
         authErrorNotice,
         dismissAuthErrorNotice: () => setAuthErrorNotice(null),
+        driveConnected,
+        driveConnecting,
+        connectGoogleDrive,
+        getDriveAccessToken,
+        disconnectGoogleDrive: clearDriveTokenInMemory,
         loginWithGoogle,
         logout,
         addPoints,
